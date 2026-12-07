@@ -16,4 +16,6 @@ public interface TicketService {
   List<Ticket> purchaseTicket(UUID userId, UUID eventId, UUID ticketTypeId, int quantity);
 
   Ticket cancelTicket(UUID userId, UUID ticketId);
+
+  Ticket transferTicket(UUID userId, UUID ticketId, String recipientEmail);
 }

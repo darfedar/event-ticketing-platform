@@ -4,10 +4,13 @@ import static com.devtiro.tickets.util.JwtUtil.parseUserId;
 
 import com.devtiro.tickets.domain.dtos.GetTicketResponseDto;
 import com.devtiro.tickets.domain.dtos.ListTicketResponseDto;
+import com.devtiro.tickets.domain.dtos.TransferTicketRequestDto;
+import com.devtiro.tickets.domain.dtos.TransferTicketResponseDto;
 import com.devtiro.tickets.domain.entities.Ticket;
 import com.devtiro.tickets.mappers.TicketMapper;
 import com.devtiro.tickets.services.QrCodeService;
 import com.devtiro.tickets.services.TicketService;
+import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +25,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -77,6 +82,16 @@ public class TicketController {
       @PathVariable UUID ticketId) {
     Ticket cancelledTicket = ticketService.cancelTicket(parseUserId(jwt), ticketId);
     return ResponseEntity.ok(ticketMapper.toGetTicketResponseDto(cancelledTicket));
+  }
+
+  @PostMapping(path = "/{ticketId}/transfer")
+  public ResponseEntity<TransferTicketResponseDto> transferTicket(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID ticketId,
+      @Valid @RequestBody TransferTicketRequestDto request) {
+    Ticket transferredTicket = ticketService.transferTicket(
+        parseUserId(jwt), ticketId, request.getRecipientEmail());
+    return ResponseEntity.ok(ticketMapper.toTransferTicketResponseDto(transferredTicket));
   }
 
 }

@@ -4,6 +4,7 @@ import com.devtiro.tickets.domain.dtos.GetTicketResponseDto;
 import com.devtiro.tickets.domain.dtos.ListTicketResponseDto;
 import com.devtiro.tickets.domain.dtos.ListTicketTicketTypeResponseDto;
 import com.devtiro.tickets.domain.dtos.PurchaseTicketResponseDto;
+import com.devtiro.tickets.domain.dtos.TransferTicketResponseDto;
 import com.devtiro.tickets.domain.entities.Ticket;
 import com.devtiro.tickets.domain.entities.TicketType;
 import org.mapstruct.Mapper;
@@ -31,5 +32,12 @@ public interface TicketMapper {
   @Mapping(target = "eventName", source = "ticket.ticketType.event.name")
   @Mapping(target = "purchasedAt", source = "ticket.createdAt")
   PurchaseTicketResponseDto toPurchaseTicketResponseDto(Ticket ticket);
+
+  @Mapping(target = "ticketId", source = "ticket.id")
+  @Mapping(target = "eventName", source = "ticket.ticketType.event.name")
+  @Mapping(target = "ticketTypeName", source = "ticket.ticketType.name")
+  @Mapping(target = "newOwnerEmail", source = "ticket.purchaser.email")
+  @Mapping(target = "transferredAt", source = "ticket.updatedAt")
+  TransferTicketResponseDto toTransferTicketResponseDto(Ticket ticket);
 
 }

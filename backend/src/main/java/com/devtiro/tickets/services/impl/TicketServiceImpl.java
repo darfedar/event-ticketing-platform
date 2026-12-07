@@ -2,6 +2,7 @@ package com.devtiro.tickets.services.impl;
 
 import com.devtiro.tickets.domain.entities.*;
 import com.devtiro.tickets.exceptions.*;
+import com.devtiro.tickets.repositories.QrCodeRepository;
 import com.devtiro.tickets.repositories.TicketRepository;
 import com.devtiro.tickets.repositories.TicketTypeRepository;
 import com.devtiro.tickets.repositories.UserRepository;
@@ -27,6 +28,7 @@ public class TicketServiceImpl implements TicketService {
   private final TicketRepository ticketRepository;
   private final TicketTypeRepository ticketTypeRepository;
   private final UserRepository userRepository;
+  private final QrCodeRepository qrCodeRepository;
   private final QrCodeService qrCodeService;
 
   @Override
@@ -128,13 +130,68 @@ public class TicketServiceImpl implements TicketService {
             throw new TicketCancellationException("Cannot cancel ticket for an event that has already started");
         }
 
-        boolean alreadyUsed = ticket.getValidations() != null && ticket.getValidations().stream()
-                .anyMatch(v -> TicketValidationStatusEnum.VALID.equals(v.getStatus()));
-        if (alreadyUsed) {
+        if (hasValidValidation(ticket)) {
             throw new TicketCancellationException("Cannot cancel a ticket that has already been used");
         }
 
         ticket.setStatus(TicketStatusEnum.CANCELLED);
         return ticketRepository.save(ticket);
+    }
+
+    @Override
+    @Transactional
+    public Ticket transferTicket(UUID userId, UUID ticketId, String recipientEmail) {
+        Ticket ticket = ticketRepository.findByIdWithLock(ticketId)
+                .orElseThrow(() -> new TicketNotFoundException(
+                        String.format("Ticket with ID '%s' not found", ticketId)
+                ));
+
+        if (ticket.getPurchaser() == null || !ticket.getPurchaser().getId().equals(userId)) {
+            throw new TicketNotFoundException(
+                    String.format("Ticket with ID '%s' not found for user", ticketId)
+            );
+        }
+
+        if (!TicketStatusEnum.PURCHASED.equals(ticket.getStatus())) {
+            throw new TicketTransferException("Only purchased tickets can be transferred");
+        }
+
+        Event event = ticket.getTicketType() != null ? ticket.getTicketType().getEvent() : null;
+        if (event != null) {
+            if (!EventStatusEnum.PUBLISHED.equals(event.getStatus())) {
+                throw new TicketTransferException("Cannot transfer ticket for an unpublished or cancelled event");
+            }
+            if (event.getEnd() != null && LocalDateTime.now().isAfter(event.getEnd())) {
+                throw new TicketTransferException("Cannot transfer ticket for an event that has already ended");
+            }
+        }
+
+        if (hasValidValidation(ticket)) {
+            throw new TicketTransferException("Cannot transfer a ticket that has already been used");
+        }
+
+        User recipient = userRepository.findByEmailIgnoreCase(recipientEmail.trim())
+                .orElseThrow(() -> new UserNotFoundException(
+                        String.format("User with email '%s' not found", recipientEmail)
+                ));
+
+        if (recipient.getId().equals(userId)) {
+            throw new TicketTransferException("Cannot transfer a ticket to yourself");
+        }
+
+        List<QrCode> activeQrCodes = qrCodeRepository.findByTicketIdAndStatus(ticketId, QrCodeStatusEnum.ACTIVE);
+        activeQrCodes.forEach(qr -> qr.setStatus(QrCodeStatusEnum.EXPIRED));
+        qrCodeRepository.saveAll(activeQrCodes);
+
+        ticket.setPurchaser(recipient);
+        Ticket savedTicket = ticketRepository.saveAndFlush(ticket);
+        qrCodeService.generateQrCode(savedTicket);
+
+        return savedTicket;
+    }
+
+    private boolean hasValidValidation(Ticket ticket) {
+        return ticket.getValidations() != null && ticket.getValidations().stream()
+                .anyMatch(v -> TicketValidationStatusEnum.VALID.equals(v.getStatus()));
     }
 }

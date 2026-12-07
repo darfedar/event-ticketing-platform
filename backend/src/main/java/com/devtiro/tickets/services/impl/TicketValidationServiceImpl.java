@@ -1,8 +1,8 @@
 package com.devtiro.tickets.services.impl;
 
-import com.devtiro.tickets.domain.entities.QrCode;
 import com.devtiro.tickets.domain.entities.QrCodeStatusEnum;
 import com.devtiro.tickets.domain.entities.Ticket;
+import com.devtiro.tickets.domain.entities.TicketStatusEnum;
 import com.devtiro.tickets.domain.entities.TicketValidation;
 import com.devtiro.tickets.domain.entities.TicketValidationMethod;
 import com.devtiro.tickets.domain.entities.TicketValidationStatusEnum;
@@ -28,14 +28,18 @@ public class TicketValidationServiceImpl implements TicketValidationService {
 
   @Override
   public TicketValidation validateTicketByQrCode(UUID qrCodeId) {
-    QrCode qrCode = qrCodeRepository.findByIdAndStatus(qrCodeId, QrCodeStatusEnum.ACTIVE)
+    UUID ticketId = qrCodeRepository.findTicketIdByIdAndStatus(qrCodeId, QrCodeStatusEnum.ACTIVE)
         .orElseThrow(() -> new QrCodeNotFoundException(
-            String.format(
-                "QR Code with ID %s was not found", qrCodeId
-            )
+            String.format("QR Code with ID %s was not found", qrCodeId)
         ));
 
-    Ticket ticket = qrCode.getTicket();
+    Ticket ticket = ticketRepository.findByIdWithLock(ticketId)
+        .orElseThrow(TicketNotFoundException::new);
+
+    qrCodeRepository.findByIdAndStatus(qrCodeId, QrCodeStatusEnum.ACTIVE)
+        .orElseThrow(() -> new QrCodeNotFoundException(
+            String.format("QR Code with ID %s was not found", qrCodeId)
+        ));
 
     return validateTicket(ticket, TicketValidationMethod.QR_SCAN);
   }
@@ -46,11 +50,13 @@ public class TicketValidationServiceImpl implements TicketValidationService {
     ticketValidation.setTicket(ticket);
     ticketValidation.setValidationMethod(ticketValidationMethod);
 
-    TicketValidationStatusEnum ticketValidationStatus = ticket.getValidations().stream()
-        .filter(v -> TicketValidationStatusEnum.VALID.equals(v.getStatus()))
-        .findFirst()
-        .map(v -> TicketValidationStatusEnum.INVALID)
-        .orElse(TicketValidationStatusEnum.VALID);
+    boolean isCancelled = !TicketStatusEnum.PURCHASED.equals(ticket.getStatus());
+    boolean alreadyValidated = ticket.getValidations() != null && ticket.getValidations().stream()
+        .anyMatch(v -> TicketValidationStatusEnum.VALID.equals(v.getStatus()));
+
+    TicketValidationStatusEnum ticketValidationStatus = (isCancelled || alreadyValidated)
+        ? TicketValidationStatusEnum.INVALID
+        : TicketValidationStatusEnum.VALID;
 
     ticketValidation.setStatus(ticketValidationStatus);
 
@@ -59,7 +65,7 @@ public class TicketValidationServiceImpl implements TicketValidationService {
 
   @Override
   public TicketValidation validateTicketManually(UUID ticketId) {
-    Ticket ticket = ticketRepository.findById(ticketId)
+    Ticket ticket = ticketRepository.findByIdWithLock(ticketId)
         .orElseThrow(TicketNotFoundException::new);
     return validateTicket(ticket, TicketValidationMethod.MANUAL);
   }

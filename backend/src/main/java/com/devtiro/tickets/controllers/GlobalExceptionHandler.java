@@ -33,6 +33,14 @@ public class GlobalExceptionHandler {
     return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
   }
 
+  @ExceptionHandler(TicketTransferException.class)
+  public ResponseEntity<ErrorDto> handleTicketTransferException(TicketTransferException ex) {
+    log.error("Caught TicketTransferException", ex);
+    ErrorDto errorDto = new ErrorDto();
+    errorDto.setError(ex.getMessage());
+    return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
+  }
+
   @ExceptionHandler(TicketsSoldOutException.class)
   public ResponseEntity<ErrorDto> handleTicketsSoldOutException(TicketsSoldOutException ex) {
     log.error("Caught TicketsSoldOutException", ex);

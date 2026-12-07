@@ -54,7 +54,8 @@ public class QrCodeServiceImpl implements QrCodeService {
 
   @Override
   public byte[] getQrCodeImageForUserAndTicket(UUID userId, UUID ticketId) {
-    QrCode qrCode = qrCodeRepository.findByTicketIdAndTicketPurchaserId(ticketId, userId)
+    QrCode qrCode = qrCodeRepository
+        .findByTicketIdAndTicketPurchaserIdAndStatus(ticketId, userId, QrCodeStatusEnum.ACTIVE)
         .orElseThrow(QrCodeNotFoundException::new);
 
     try {
