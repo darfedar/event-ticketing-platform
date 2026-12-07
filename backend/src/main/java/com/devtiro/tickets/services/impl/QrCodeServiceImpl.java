@@ -47,7 +47,7 @@ public class QrCodeServiceImpl implements QrCodeService {
 
       return qrCodeRepository.saveAndFlush(qrCode);
 
-    } catch(IOException | WriterException ex) {
+    } catch (IOException | WriterException ex) {
       throw new QrCodeGenerationException("Failed to generate QR Code", ex);
     }
   }
@@ -59,7 +59,7 @@ public class QrCodeServiceImpl implements QrCodeService {
 
     try {
       return Base64.getDecoder().decode(qrCode.getValue());
-    } catch(IllegalArgumentException ex) {
+    } catch (IllegalArgumentException ex) {
       log.error("Invalid base64 QR Code for ticket ID: {}", ticketId, ex);
       throw new QrCodeNotFoundException();
     }
@@ -70,12 +70,11 @@ public class QrCodeServiceImpl implements QrCodeService {
         uniqueId.toString(),
         BarcodeFormat.QR_CODE,
         QR_WIDTH,
-        QR_HEIGHT
-    );
+        QR_HEIGHT);
 
     BufferedImage qrCodeImage = MatrixToImageWriter.toBufferedImage(bitMatrix);
 
-    try(ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+    try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
       ImageIO.write(qrCodeImage, "PNG", baos);
       byte[] imageBytes = baos.toByteArray();
 

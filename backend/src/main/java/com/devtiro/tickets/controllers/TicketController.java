@@ -4,6 +4,7 @@ import static com.devtiro.tickets.util.JwtUtil.parseUserId;
 
 import com.devtiro.tickets.domain.dtos.GetTicketResponseDto;
 import com.devtiro.tickets.domain.dtos.ListTicketResponseDto;
+import com.devtiro.tickets.domain.entities.Ticket;
 import com.devtiro.tickets.mappers.TicketMapper;
 import com.devtiro.tickets.services.QrCodeService;
 import com.devtiro.tickets.services.TicketService;
@@ -18,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,19 +37,16 @@ public class TicketController {
   @GetMapping
   public Page<ListTicketResponseDto> listTickets(
       @AuthenticationPrincipal Jwt jwt,
-      Pageable pageable
-  ) {
+      Pageable pageable) {
     return ticketService.listTicketsForUser(
         parseUserId(jwt),
-        pageable
-    ).map(ticketMapper::toListTicketResponseDto);
+        pageable).map(ticketMapper::toListTicketResponseDto);
   }
 
   @GetMapping(path = "/{ticketId}")
   public ResponseEntity<GetTicketResponseDto> getTicket(
       @AuthenticationPrincipal Jwt jwt,
-      @PathVariable UUID ticketId
-  ) {
+      @PathVariable UUID ticketId) {
     return ticketService
         .getTicketForUser(parseUserId(jwt), ticketId)
         .map(ticketMapper::toGetTicketResponseDto)
@@ -58,12 +57,10 @@ public class TicketController {
   @GetMapping(path = "/{ticketId}/qr-codes")
   public ResponseEntity<byte[]> getTicketQrCode(
       @AuthenticationPrincipal Jwt jwt,
-      @PathVariable UUID ticketId
-  ) {
+      @PathVariable UUID ticketId) {
     byte[] qrCodeImage = qrCodeService.getQrCodeImageForUserAndTicket(
         parseUserId(jwt),
-        ticketId
-    );
+        ticketId);
 
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.IMAGE_PNG);
@@ -72,6 +69,14 @@ public class TicketController {
     return ResponseEntity.ok()
         .headers(headers)
         .body(qrCodeImage);
+  }
+
+  @DeleteMapping(path = "/{ticketId}")
+  public ResponseEntity<GetTicketResponseDto> cancelTicket(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID ticketId) {
+    Ticket cancelledTicket = ticketService.cancelTicket(parseUserId(jwt), ticketId);
+    return ResponseEntity.ok(ticketMapper.toGetTicketResponseDto(cancelledTicket));
   }
 
 }

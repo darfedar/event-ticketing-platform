@@ -1,14 +1,7 @@
 package com.devtiro.tickets.controllers;
 
 import com.devtiro.tickets.domain.dtos.ErrorDto;
-import com.devtiro.tickets.exceptions.EventNotFoundException;
-import com.devtiro.tickets.exceptions.EventUpdateException;
-import com.devtiro.tickets.exceptions.QrCodeGenerationException;
-import com.devtiro.tickets.exceptions.QrCodeNotFoundException;
-import com.devtiro.tickets.exceptions.TicketNotFoundException;
-import com.devtiro.tickets.exceptions.TicketTypeNotFoundException;
-import com.devtiro.tickets.exceptions.TicketsSoldOutException;
-import com.devtiro.tickets.exceptions.UserNotFoundException;
+import com.devtiro.tickets.exceptions.*;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +17,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Slf4j
 public class GlobalExceptionHandler {
 
-
   @ExceptionHandler(TicketNotFoundException.class)
   public ResponseEntity<ErrorDto> handleTicketNotFoundException(TicketNotFoundException ex) {
     log.error("Caught TicketNotFoundException", ex);
@@ -33,12 +25,35 @@ public class GlobalExceptionHandler {
     return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
   }
 
+  @ExceptionHandler(TicketCancellationException.class)
+  public ResponseEntity<ErrorDto> handleTicketCancellationException(TicketCancellationException ex) {
+    log.error("Caught TicketCancellationException", ex);
+    ErrorDto errorDto = new ErrorDto();
+    errorDto.setError(ex.getMessage());
+    return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
+  }
 
   @ExceptionHandler(TicketsSoldOutException.class)
   public ResponseEntity<ErrorDto> handleTicketsSoldOutException(TicketsSoldOutException ex) {
     log.error("Caught TicketsSoldOutException", ex);
     ErrorDto errorDto = new ErrorDto();
     errorDto.setError("Tickets are sold out for this ticket type");
+    return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
+  }
+
+  @ExceptionHandler(SalesWindowClosedException.class)
+  public ResponseEntity<ErrorDto> handleSalesWindowClosedException(SalesWindowClosedException ex) {
+    log.error("Caught SalesWindowClosedException", ex);
+    ErrorDto errorDto = new ErrorDto();
+    errorDto.setError(ex.getMessage());
+    return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
+  }
+
+  @ExceptionHandler(EventNotPublishedException.class)
+  public ResponseEntity<ErrorDto> handleEventNotPublishedException(EventNotPublishedException ex) {
+    log.error("Caught EventNotPublishedException", ex);
+    ErrorDto errorDto = new ErrorDto();
+    errorDto.setError(ex.getMessage());
     return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
   }
 
@@ -93,8 +108,7 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ErrorDto> handleMethodArgumentNotValidException(
-      MethodArgumentNotValidException ex
-  ) {
+      MethodArgumentNotValidException ex) {
     log.error("Caught MethodArgumentNotValidException", ex);
     ErrorDto errorDto = new ErrorDto();
 
@@ -111,17 +125,15 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(ConstraintViolationException.class)
   public ResponseEntity<ErrorDto> handleConstraintViolation(
-      ConstraintViolationException ex
-  ) {
+      ConstraintViolationException ex) {
     log.error("Caught ConstraintViolationException", ex);
     ErrorDto errorDto = new ErrorDto();
 
     String errorMessage = ex.getConstraintViolations()
         .stream()
         .findFirst()
-        .map(violation ->
-            violation.getPropertyPath() + ": " + violation.getMessage()
-        ).orElse("Constraint violation occurred");
+        .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+        .orElse("Constraint violation occurred");
 
     errorDto.setError(errorMessage);
     return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);

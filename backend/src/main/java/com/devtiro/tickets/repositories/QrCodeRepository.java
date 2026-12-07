@@ -10,5 +10,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface QrCodeRepository extends JpaRepository<QrCode, UUID> {
   Optional<QrCode> findByTicketIdAndTicketPurchaserId(UUID ticketId, UUID ticketPurchaseId);
+
   Optional<QrCode> findByIdAndStatus(UUID id, QrCodeStatusEnum status);
 }

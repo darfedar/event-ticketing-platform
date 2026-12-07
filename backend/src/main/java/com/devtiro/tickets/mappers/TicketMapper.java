@@ -3,6 +3,7 @@ package com.devtiro.tickets.mappers;
 import com.devtiro.tickets.domain.dtos.GetTicketResponseDto;
 import com.devtiro.tickets.domain.dtos.ListTicketResponseDto;
 import com.devtiro.tickets.domain.dtos.ListTicketTicketTypeResponseDto;
+import com.devtiro.tickets.domain.dtos.PurchaseTicketResponseDto;
 import com.devtiro.tickets.domain.entities.Ticket;
 import com.devtiro.tickets.domain.entities.TicketType;
 import org.mapstruct.Mapper;
@@ -23,5 +24,12 @@ public interface TicketMapper {
   @Mapping(target = "eventStart", source = "ticket.ticketType.event.start")
   @Mapping(target = "eventEnd", source = "ticket.ticketType.event.end")
   GetTicketResponseDto toGetTicketResponseDto(Ticket ticket);
+
+  @Mapping(target = "ticketId", source = "ticket.id")
+  @Mapping(target = "ticketTypeName", source = "ticket.ticketType.name")
+  @Mapping(target = "price", source = "ticket.ticketType.price")
+  @Mapping(target = "eventName", source = "ticket.ticketType.event.name")
+  @Mapping(target = "purchasedAt", source = "ticket.createdAt")
+  PurchaseTicketResponseDto toPurchaseTicketResponseDto(Ticket ticket);
 
 }
